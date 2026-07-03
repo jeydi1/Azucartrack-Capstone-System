@@ -1,0 +1,88 @@
+name: azucartrackweb
+
+services:
+  app:
+    build:
+      context: ../Web/AzucartrackWeb
+      dockerfile: ../../docker/web/Dockerfile
+    container_name: azucartrack-app
+    working_dir: /var/www/html
+    volumes:
+      - ../Web/AzucartrackWeb:/var/www/html
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: http://localhost:8000
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: azucartrack
+      DB_USERNAME: azucartrack
+      DB_PASSWORD: secret
+      CACHE_STORE: database
+      SESSION_DRIVER: database
+      QUEUE_CONNECTION: database
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "9000"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    command: php-fpm
+    networks:
+      - azucartrack
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: azucartrack-nginx
+    ports:
+      - "8000:80"
+    volumes:
+      - ../Web/AzucartrackWeb:/var/www/html
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - azucartrack
+
+  mysql:
+    image: mysql:8.4
+    container_name: azucartrack-mysql
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_DATABASE: azucartrack
+      MYSQL_USER: azucartrack
+      MYSQL_PASSWORD: secret
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - azucartrack
+
+  node:
+    image: node:22-alpine
+    container_name: azucartrack-node
+    working_dir: /var/www/html
+    ports:
+      - "5173:5173"
+    volumes:
+      - ../Web/AzucartrackWeb:/var/www/html
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5173 --strictPort"
+    networks:
+      - azucartrack
+
+networks:
+  azucartrack:
+    driver: bridge
+
+volumes:
+  mysql_data:

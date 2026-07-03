@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Azucartrack Farm Worker",
+    "slug": "azucartrack-farm-worker",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "android": {
+      "package": "com.azucartrack.farmworker",
+      "usesCleartextTraffic": true
+    },
+    "ios": {
+      "supportsTablet": true
+    }
+  }
+}
